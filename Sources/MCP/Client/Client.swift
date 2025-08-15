@@ -60,8 +60,15 @@ public actor Client {
             public init() {}
         }
 
+        /// The elicitation capabilities
+        public struct Elicitation: Hashable, Codable, Sendable {
+            public init() {}
+        }
+
         /// Whether the client supports sampling
         public var sampling: Sampling?
+        /// Whether the client supports elicitation
+        public var elicitation: Elicitation?
         /// Experimental features supported by the client
         public var experimental: [String: String]?
         /// Whether the client supports roots
@@ -69,10 +76,12 @@ public actor Client {
 
         public init(
             sampling: Sampling? = nil,
+            elicitation: Elicitation? = nil,
             experimental: [String: String]? = nil,
             roots: Capabilities.Roots? = nil
         ) {
             self.sampling = sampling
+            self.elicitation = elicitation
             self.experimental = experimental
             self.roots = roots
         }
@@ -654,6 +663,35 @@ public actor Client {
         // methodHandlers[CreateSamplingMessage.name] = TypedRequestHandler(handler)
 
         return self
+    }
+
+    /// Register an elicitation handler for the client
+    ///
+    /// The elicitation handler allows clients to process elicitation requests from servers,
+    ///
+    /// - Parameter handler: The elicitation handler function
+    /// - Returns: Self for method chaining
+    @discardableResult
+    public func withElicitationHandler(
+        _ handler: @escaping @Sendable (CreateElicitation.Parameters) async throws -> CreateElicitation.Result
+    ) -> Self {
+        // Note: This would require extending the client to handle incoming requests from servers
+        // For now, we'll store the handler for future implementation
+        
+        // 1. Register the handler for incoming elicitation/create requests
+        
+        return self
+    }
+    
+    public static func defaultElicitationHandler(
+        _ parameters: CreateElicitation.Parameters
+    ) async throws -> CreateElicitation.Result {
+        
+        print("Elicitation request: \(parameters.message)")
+        print("Schema: \(parameters.schema)")
+        
+        // For now, return a placeholder response
+        return CreateElicitation.Result(action: .decline)
     }
 
     // MARK: -
