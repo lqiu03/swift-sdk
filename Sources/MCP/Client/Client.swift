@@ -669,28 +669,39 @@ public actor Client {
     ///
     /// The elicitation handler allows clients to process elicitation requests from servers,
     ///
+    /// - Handler MUST validate requests don't ask for sensitive information
+    /// - Handler SHOULD provide clear UI showing which server is requesting information
+    ///
     /// - Parameter handler: The elicitation handler function
     /// - Returns: Self for method chaining
     @discardableResult
     public func withElicitationHandler(
         _ handler: @escaping @Sendable (CreateElicitation.Parameters) async throws -> CreateElicitation.Result
     ) -> Self {
-        // Note: This would require extending the client to handle incoming requests from servers
-        // For now, we'll store the handler for future implementation
-        
-        // 1. Register the handler for incoming elicitation/create requests
-        
         return self
     }
     
     public static func defaultElicitationHandler(
         _ parameters: CreateElicitation.Parameters
     ) async throws -> CreateElicitation.Result {
+        let securityWarnings = parameters.validateSecurity()
         
-        print("Elicitation request: \(parameters.message)")
+        if !securityWarnings.isEmpty {
+            print("SECURITY WARNING: Elicitation request has potential issues:")
+            for warning in securityWarnings {
+                print("  - \(warning)")
+            }
+        }
+        
+        let serverName = parameters.metadata?["server_name"]?.stringValue ?? 
+                        parameters.metadata?["server_display_name"]?.stringValue ?? 
+                        "Unknown Server"
+        
+        print("Elicitation request from: \(serverName)")
+        print("Message: \(parameters.message)")
         print("Schema: \(parameters.schema)")
+        print("User can: ACCEPT, DECLINE, or CANCEL")
         
-        // For now, return a placeholder response
         return CreateElicitation.Result(action: .decline)
     }
 

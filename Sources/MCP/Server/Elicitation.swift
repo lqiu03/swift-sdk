@@ -1,6 +1,7 @@
 import Foundation
 
 /// The Model Context Protocol (MCP) allows servers to request user input
+/// 
 ///
 /// - SeeAlso: https://modelcontextprotocol.io/specification/draft/client/elicitation
 public enum CreateElicitation: Method {
@@ -19,6 +20,25 @@ public enum CreateElicitation: Method {
             self.message = message
             self.schema = schema
             self.metadata = metadata
+        }
+        
+        public func validateSecurity() -> [String] {
+            var warnings: [String] = []
+            
+            let lowercaseMessage = message.lowercased()
+            let sensitiveTerms = ["password", "ssn", "social security", "credit card", "bank account", "pin", "cvv"]
+            
+            for term in sensitiveTerms {
+                if lowercaseMessage.contains(term) {
+                    warnings.append("Elicitation requests sensitive information: \(term)")
+                }
+            }
+            
+            if metadata?["server_name"] == nil && metadata?["server_display_name"] == nil {
+                warnings.append("Missing server identification in metadata")
+            }
+            
+            return warnings
         }
     }
     
@@ -58,5 +78,13 @@ public struct ElicitationResult<T: Codable & Hashable & Sendable>: Hashable, Sen
         } else {
             self.data = nil
         }
+    }
+    
+    public var isAccepted: Bool {
+        return action == .accept && data != nil
+    }
+    
+    public var isRejected: Bool {
+        return action == .decline || action == .cancel
     }
 }
